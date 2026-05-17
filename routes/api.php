@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Analytics routes
     Route::get('/analytics', [AnalyticsController::class, 'index']);
+
+    // Notification routes
+    Route::get('/notifications', [NotificationController::class, 'index']);
 
     // Profile routes
     Route::get('/profile', [ProfileController::class, 'show']);
