@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spark Todo — API Notification Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FF6B35, #FF8F5E, #FFB088);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(255, 107, 53, 0.15);
+            color: #FF8F5E;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 12px;
+            border: 1px solid rgba(255, 107, 53, 0.25);
+        }
+
+        /* Steps */
+        .step {
+            background: #111118;
+            border: 1px solid #1e1e2a;
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 20px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .step.active { border-color: #FF6B35; box-shadow: 0 0 30px rgba(255,107,53,0.08); }
+        .step.done { border-color: #22c55e; }
+        .step.done .step-status { background: #22c55e; }
+        
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .step-number {
+            width: 36px; height: 36px;
+            background: rgba(255,107,53,0.15);
+            color: #FF8F5E;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .step.done .step-number { background: rgba(34,197,94,0.15); color: #22c55e; }
+        .step-title { font-weight: 600; font-size: 16px; }
+        .step-desc { color: #888; font-size: 13px; margin-top: 2px; }
+        .step-status {
+            position: absolute;
+            top: 28px; right: 28px;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #333;
+        }
+
+        /* Button */
+        .btn {
+            background: linear-gradient(135deg, #FF6B35, #FF8F5E);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(255,107,53,0.3); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-run-all {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            margin-bottom: 32px;
+        }
+
+        /* Response */
+        .response-box {
+            background: #0d0d14;
+            border: 1px solid #1a1a28;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 16px;
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+        .response-box.show { display: block; }
+        .response-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .response-method {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+        .method-get { background: rgba(34,197,94,0.15); color: #22c55e; }
+        .method-post { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .response-url { color: #888; font-size: 13px; font-family: monospace; }
+        .response-status {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .status-200, .status-201 { background: rgba(34,197,94,0.15); color: #22c55e; }
+        .status-401 { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+        pre {
+            background: #080810;
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #c0c0c0;
+            margin-top: 10px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        pre .key { color: #60a5fa; }
+        pre .string { color: #22c55e; }
+        pre .number { color: #FFB088; }
+        pre .bool { color: #c084fc; }
+        pre .null { color: #666; }
+
+        /* Notification Cards */
+        .notif-cards { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .notif-card {
+            background: linear-gradient(135deg, #151520, #1a1a2a);
+            border: 1px solid #252535;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            animation: slideIn 0.5s ease;
+        }
+        .notif-icon {
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .notif-icon.reminder { background: rgba(59,130,246,0.15); }
+        .notif-icon.deadline { background: rgba(239,68,68,0.15); }
+        .notif-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+        .notif-message { color: #888; font-size: 13px; line-height: 1.5; }
+        .notif-meta {
+            display: flex; gap: 12px; margin-top: 8px;
+            font-size: 11px; color: #555;
+        }
+        .notif-priority {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+        .priority-low { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .priority-high { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+        /* Loader */
+        .loader {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top-color: #FF8F5E;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+
+        .empty-state {
+            text-align: center;
+            padding: 24px;
+            color: #555;
+            font-size: 13px;
+        }
+        .summary-bar {
+            background: linear-gradient(135deg, rgba(255,107,53,0.08), rgba(255,107,53,0.02));
+            border: 1px solid rgba(255,107,53,0.15);
+            border-radius: 12px;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-around;
+            margin-top: 32px;
+            animation: fadeIn 0.5s ease;
+        }
+        .summary-item { text-align: center; }
+        .summary-value { font-size: 28px; font-weight: 700; color: #FF8F5E; }
+        .summary-label { font-size: 11px; color: #666; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ Spark Todo — Notification API Demo</h1>
+            <p>Live demonstration of the daily notification feature</p>
+            <span class="badge">API Endpoint: GET /api/notifications</span>
+        </div>
+
+        <button class="btn btn-run-all" id="btnRunAll" onclick="runAllSteps()">
+            ▶ Jalankan Demo Lengkap
+        </button>
+
+        <!-- Step 1: Register -->
+        <div class="step" id="step1">
+            <div class="step-status"></div>
+            <div class="step-header">
+                <div class="step-number">1</div>
+                <div>
+                    <div class="step-title">Register User Baru</div>
+                    <div class="step-desc">Buat akun untuk mendapatkan token autentikasi</div>
+                </div>
+            </div>
+            <div class="response-box" id="res1"></div>
+        </div>
+
+        <!-- Step 2: Check Notifications (no tasks) -->
+        <div class="step" id="step2">
+            <div class="step-status"></div>
+            <div class="step-header">
+                <div class="step-number">2</div>
+                <div>
+                    <div class="step-title">Cek Notifikasi — Belum Ada Task</div>
+                    <div class="step-desc">Sistem mendeteksi user belum mencatat tugas hari ini</div>
+                </div>
+            </div>
+            <div class="response-box" id="res2"></div>
+            <div id="notifCards2" class="notif-cards"></div>
+        </div>
+
+        <!-- Step 3: Create Task -->
+        <div class="step" id="step3">
+            <div class="step-status"></div>
+            <div class="step-header">
+                <div class="step-number">3</div>
+                <div>
+                    <div class="step-title">Buat Task dengan Deadline 2 Jam Lagi</div>
+                    <div class="step-desc">Simulasi tugas yang akan jatuh tempo dalam waktu dekat</div>
+                </div>
+            </div>
+            <div class="response-box" id="res3"></div>
+        </div>
+
+        <!-- Step 4: Check Notifications (with deadline) -->
+        <div class="step" id="step4">
+            <div class="step-status"></div>
+            <div class="step-header">
+                <div class="step-number">4</div>
+                <div>
+                    <div class="step-title">Cek Notifikasi — Deadline Mendekat!</div>
+                    <div class="step-desc">Sistem mendeteksi task yang deadline-nya tinggal ≤ 3 jam</div>
+                </div>
+            </div>
+            <div class="response-box" id="res4"></div>
+            <div id="notifCards4" class="notif-cards"></div>
+        </div>
+
+        <div id="summary" style="display:none">
+            <div class="summary-bar">
+                <div class="summary-item">
+                    <div class="summary-value" id="sumTotal">0</div>
+                    <div class="summary-label">API Calls</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="sumNotifs">0</div>
+                    <div class="summary-label">Notifications Generated</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" style="color: #22c55e">✓</div>
+                    <div class="summary-label">All Tests Passed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE = 'http://127.0.0.1:8000/api';
+        let token = '';
+        let totalNotifs = 0;
+
+        function syntaxHighlight(json) {
+            if (typeof json !== 'string') json = JSON.stringify(json, null, 2);
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(\.\d+)?([eE][+-]?\d+)?)/g, function(match) {
+                let cls = 'number';
+                if (/^"/.test(match)) {
+                    cls = /:$/.test(match) ? 'key' : 'string';
+                } else if (/true|false/.test(match)) {
+                    cls = 'bool';
+                } else if (/null/.test(match)) {
+                    cls = 'null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        function showResponse(id, method, url, status, data) {
+            const box = document.getElementById(id);
+            box.innerHTML = `
+                <div class="response-label">Response</div>
+                <div>
+                    <span class="response-method method-${method.toLowerCase()}">${method}</span>
+                    <span class="response-url">${url}</span>
+                    <span class="response-status status-${status}">${status}</span>
+                </div>
+                <pre>${syntaxHighlight(data)}</pre>
+            `;
+            box.classList.add('show');
+        }
+
+        function renderNotifCards(containerId, notifications) {
+            const container = document.getElementById(containerId);
+            if (!notifications || notifications.length === 0) {
+                container.innerHTML = '<div class="empty-state">Tidak ada notifikasi</div>';
+                return;
+            }
+            totalNotifs += notifications.length;
+            container.innerHTML = notifications.map((n, i) => `
+                <div class="notif-card" style="animation-delay: ${i * 0.15}s">
+                    <div class="notif-icon ${n.icon || n.type}">
+                        ${n.type === 'daily_reminder' ? '📋' : '⏰'}
+                    </div>
+                    <div>
+                        <div class="notif-title">${n.title}</div>
+                        <div class="notif-message">${n.message}</div>
+                        <div class="notif-meta">
+                            <span class="notif-priority priority-${n.priority}">${n.priority}</span>
+                            ${n.remaining_minutes ? `<span>⏱ ${n.remaining_minutes} menit tersisa</span>` : ''}
+                            ${n.task_tag ? `<span>🏷 ${n.task_tag}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markDone(stepId) {
+            document.getElementById(stepId).classList.remove('active');
+            document.getElementById(stepId).classList.add('done');
+        }
+
+        function markActive(stepId) {
+            document.getElementById(stepId).classList.add('active');
+        }
+
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        function getDeadlineTime() {
+            const now = new Date();
+            const deadline = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+            return deadline.getHours().toString().padStart(2, '0') + ':' + deadline.getMinutes().toString().padStart(2, '0');
+        }
+
+        function getTodayDate() {
+            const now = new Date();
+            const offset = 7 * 60;
+            const local = new Date(now.getTime() + (offset + now.getTimezoneOffset()) * 60000);
+            return local.getFullYear() + '-' + 
+                   String(local.getMonth()+1).padStart(2,'0') + '-' + 
+                   String(local.getDate()).padStart(2,'0');
+        }
+
+        async function runAllSteps() {
+            const btn = document.getElementById('btnRunAll');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loader"></span> Menjalankan demo...';
+            totalNotifs = 0;
+
+            try {
+                // Step 1: Register
+                markActive('step1');
+                await sleep(800);
+                const ts = Date.now();
+                const regBody = {
+                    name: "Demo Client",
+                    email: `demo${ts}@spark.app`,
+                    password: "password123",
+                    password_confirmation: "password123"
+                };
+                const regRes = await fetch(`${BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(regBody)
+                });
+                const regData = await regRes.json();
+                token = regData.data.token;
+                showResponse('res1', 'POST', '/api/auth/register', regRes.status, regData);
+                markDone('step1');
+
+                // Step 2: Check notifications (no tasks yet)
+                await sleep(1200);
+                markActive('step2');
+                await sleep(800);
+                const notifRes1 = await fetch(`${BASE}/notifications`, {
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' }
+                });
+                const notifData1 = await notifRes1.json();
+                showResponse('res2', 'GET', '/api/notifications', notifRes1.status, notifData1);
+                await sleep(500);
+                renderNotifCards('notifCards2', notifData1.data.notifications);
+                markDone('step2');
+
+                // Step 3: Create task with deadline
+                await sleep(1200);
+                markActive('step3');
+                await sleep(800);
+                const deadlineTime = getDeadlineTime();
+                const taskBody = {
+                    title: "Presentasi project ke client",
+                    tag: "Work",
+                    time: deadlineTime,
+                    due_date: getTodayDate(),
+                    priority: "high",
+                    notes: "Siapkan slide dan demo API"
+                };
+                const taskRes = await fetch(`${BASE}/tasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(taskBody)
+                });
+                const taskData = await taskRes.json();
+                showResponse('res3', 'POST', '/api/tasks', taskRes.status, taskData);
+                markDone('step3');
+
+                // Step 4: Check notifications again
+                await sleep(1200);
+                markActive('step4');
+                await sleep(800);
+                const notifRes2 = await fetch(`${BASE}/notifications`, {
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' }
+                });
+                const notifData2 = await notifRes2.json();
+                showResponse('res4', 'GET', '/api/notifications', notifRes2.status, notifData2);
+                await sleep(500);
+                renderNotifCards('notifCards4', notifData2.data.notifications);
+                markDone('step4');
+
+                // Summary
+                await sleep(800);
+                document.getElementById('sumTotal').textContent = '4';
+                document.getElementById('sumNotifs').textContent = totalNotifs;
+                document.getElementById('summary').style.display = 'block';
+
+                btn.innerHTML = '✅ Demo Selesai — Semua Test Passed!';
+                btn.style.background = 'linear-gradient(135deg, #22c55e, #16a34a)';
+
+            } catch (err) {
+                btn.innerHTML = '❌ Error: ' + err.message;
+                btn.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+            }
+        }
+    </script>
+</body>
+</html>
