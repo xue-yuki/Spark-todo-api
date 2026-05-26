@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\MotivationController; // <-- Ditambahkan di sini
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -36,3 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);
 });
+
+// Fitur Motivasi (Ditambahkan di paling bawah)
+Route::get('/motivations', [MotivationController::class, 'index']);
+Route::post('/motivations', [MotivationController::class, 'store']);
